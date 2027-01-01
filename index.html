@@ -98,12 +98,26 @@ footer{color:var(--muted);font-size:11px;text-align:center;padding:20px 8px}
 <div class="actions"><button class="primary" onclick="backup()">دریافت فایل پشتیبان</button><label class="soft" style="display:inline-block;margin:0;cursor:pointer">بازیابی فایل پشتیبان<input type="file" accept=".json,application/json" style="display:none" onchange="restore(event)"></label></div>
 <p class="muted">بازیابی، اطلاعات فعلی را با اطلاعات فایل پشتیبان جایگزین می‌کند.</p>
 </section>
+<section id="editor" class="hidden panel" style="position:fixed;inset:10px;z-index:10;overflow:auto;max-width:740px;margin:auto;box-shadow:0 10px 40px #0003">
+<h2 id="editorTitle">ویرایش اطلاعات گوشی</h2>
+<div class="grid">
+<div><label>برند و مدل *</label><input id="edModel"></div>
+<div><label>وضعیت</label><select id="edCondition"><option>کارکرده</option><option>نو</option></select></div>
+<div class="full"><label>IMEI *</label><input id="edImei" inputmode="numeric" maxlength="20"></div>
+<div><label>قیمت خرید (تومان) *</label><input id="edBuy" type="number" min="0"></div>
+<div><label>تاریخ خرید (شمسی)</label><input id="edBuyDate"></div>
+<div class="full"><label>توضیحات</label><textarea id="edNotes" rows="2"></textarea></div>
+<div id="edSaleFields" class="full hidden"><hr><h2>اطلاعات فروش</h2><div class="grid"><div><label>قیمت فروش (تومان) *</label><input id="edSell" type="number" min="0"></div><div><label>تاریخ فروش (شمسی)</label><input id="edSellDate"></div></div><p class="muted">سود معامله با تغییر قیمت خرید یا فروش دوباره محاسبه می‌شود.</p></div>
+</div>
+<div class="actions"><button class="primary" onclick="saveEdit()">ذخیره تغییرات</button><button class="soft" onclick="closeEditor()">انصراف</button></div>
+</section>
 <footer>Setareh Manager · اطلاعات مالی را ابتدا با چند رکورد آزمایشی بررسی کن.</footer>
 </main>
 <script>
 const DB='setareh_manager_db_v1';
 let data={phones:[],sold:[],expenses:[]};
 let db;
+let editing={id:null,type:null};
 function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{r.result.createObjectStore('state')};r.onsuccess=()=>{db=r.result;let q=db.transaction('state','readonly').objectStore('state').get('main');q.onsuccess=()=>{if(q.result)data=q.result;resolve()};q.onerror=reject};r.onerror=reject})}
 function save(){return new Promise((resolve,reject)=>{let t=db.transaction('state','readwrite');t.objectStore('state').put(data,'main');t.oncomplete=()=>{render();resolve()};t.onerror=reject})}
 function money(n){return Number(n||0).toLocaleString('fa-IR')+' تومان'}
@@ -117,25 +131,6 @@ function addPhone(){
  if([...data.phones,...data.sold].some(x=>x.imei===imei)){alert('این IMEI قبلاً ثبت شده است. وضعیت: '+(data.phones.some(x=>x.imei===imei)?'موجود در انبار':'فروخته‌شده'));return}
  data.phones.push({id:Date.now(),model,imei,buy,condition:el('condition').value,buyDate:el('buyDate').value.trim()||today(),notes:el('notes').value.trim()});
  ['model','imei','buy','notes'].forEach(x=>el(x).value='');save().then(()=>{alert('گوشی با موفقیت به انبار اضافه شد.');show('inventory')})
-}
-function editPhone(id){
- let p=data.phones.find(x=>x.id===id);if(!p)return;
- let model=prompt('مدل گوشی:',p.model);if(model===null)return;model=model.trim();if(!model){alert('مدل نمی‌تواند خالی باشد.');return}
- let imei=prompt('IMEI:',p.imei);if(imei===null)return;imei=imei.trim();
- if(!/^[0-9]{10,20}$/.test(imei)){alert('IMEI باید فقط شامل ۱۰ تا ۲۰ رقم باشد.');return}
- if([...data.phones,...data.sold].some(x=>x.id!==id&&x.imei===imei)){alert('این IMEI قبلاً برای گوشی دیگری ثبت شده است.');return}
- let buyText=prompt('قیمت خرید (تومان):',String(p.buy));if(buyText===null)return;let buy=Number(buyText);
- if(!Number.isFinite(buy)||buy<=0){alert('قیمت خرید معتبر نیست.');return}
- let condition=prompt('وضعیت گوشی (نو یا کارکرده):',p.condition);if(condition===null)return;condition=condition.trim()||p.condition;
- let buyDate=prompt('تاریخ خرید شمسی:',p.buyDate||'');if(buyDate===null)return;
- let notes=prompt('توضیحات:',p.notes||'');if(notes===null)return;
- Object.assign(p,{model,imei,buy,condition,buyDate:buyDate.trim(),notes:notes.trim()});
- save().then(()=>alert('اطلاعات گوشی ویرایش شد.'));
-}
-function deletePhone(id){
- let p=data.phones.find(x=>x.id===id);if(!p)return;
- if(!confirm('گوشی «'+p.model+'» با IMEI '+p.imei+' از موجودی حذف شود؟ این حذف در سوابق فروش ثبت نمی‌شود.'))return;
- data.phones=data.phones.filter(x=>x.id!==id);save().then(()=>alert('گوشی از موجودی حذف شد.'));
 }
 function sellPhone(id){
  let p=data.phones.find(x=>x.id===id);if(!p)return;
@@ -153,11 +148,34 @@ function returnPhone(id){
 }
 function renderInventory(){
  let q=(el('invSearch')?.value||'').toLowerCase(),arr=data.phones.filter(p=>(p.model+' '+p.imei).toLowerCase().includes(q));
- el('inventoryList').innerHTML=arr.length?arr.map(p=>`<div class="item"><div class="itemtop"><strong>${esc(p.model)}</strong><span class="tag">${esc(p.condition)}</span></div><p>IMEI: ${esc(p.imei)}<br>خرید: ${money(p.buy)} · تاریخ: ${esc(p.buyDate)}<br>${esc(p.notes||'')}</p><div class="actions"><button class="primary" onclick="sellPhone(${p.id})">ثبت فروش</button><button class="soft" onclick="editPhone(${p.id})">ویرایش</button><button class="danger" onclick="deletePhone(${p.id})">حذف</button></div></div>`).join(''):'<div class="empty">موجودی‌ای ثبت نشده است.</div>'
+ el('inventoryList').innerHTML=arr.length?arr.map(p=>`<div class="item"><div class="itemtop"><strong>${esc(p.model)}</strong><span class="tag">${esc(p.condition)}</span></div><p>IMEI: ${esc(p.imei)}<br>خرید: ${money(p.buy)} · تاریخ: ${esc(p.buyDate)}<br>${esc(p.notes||'')}</p><div class="actions"><button class="soft" onclick="editPhone(${p.id},'inventory')">ویرایش همه اطلاعات</button><button class="primary" onclick="sellPhone(${p.id})">ثبت فروش</button></div></div>`).join(''):'<div class="empty">موجودی‌ای ثبت نشده است.</div>'
 }
 function renderSold(){
  let q=(el('soldSearch')?.value||'').toLowerCase(),arr=data.sold.filter(p=>(p.model+' '+p.imei).toLowerCase().includes(q));
- el('soldList').innerHTML=arr.length?arr.map(p=>`<div class="item"><div class="itemtop"><strong>${esc(p.model)}</strong><span class="tag green">فروخته‌شده</span></div><p>IMEI: ${esc(p.imei)}<br>خرید: ${money(p.buy)} · فروش: ${money(p.sell)}<br>تاریخ فروش: ${esc(p.sellDate)}<br><b>سود معامله: ${money(p.profit)}</b></p><div class="actions"><button class="soft" onclick="returnPhone(${p.id})">برگشت به انبار</button></div></div>`).join(''):'<div class="empty">هنوز فروشی ثبت نشده است.</div>'
+ el('soldList').innerHTML=arr.length?arr.map(p=>`<div class="item"><div class="itemtop"><strong>${esc(p.model)}</strong><span class="tag green">فروخته‌شده</span></div><p>IMEI: ${esc(p.imei)}<br>خرید: ${money(p.buy)} · فروش: ${money(p.sell)}<br>تاریخ فروش: ${esc(p.sellDate)}<br><b>سود معامله: ${money(p.profit)}</b></p><div class="actions"><button class="soft" onclick="editPhone(${p.id},'sold')">ویرایش همه اطلاعات</button><button class="soft" onclick="returnPhone(${p.id})">برگشت به انبار</button></div></div>`).join(''):'<div class="empty">هنوز فروشی ثبت نشده است.</div>'
+}
+
+function editPhone(id,type){
+ let p=(type==='inventory'?data.phones:data.sold).find(x=>x.id===id);if(!p)return;
+ editing={id,type};el('editorTitle').textContent=type==='sold'?'ویرایش گوشی فروخته‌شده':'ویرایش گوشی موجود در انبار';
+ el('edModel').value=p.model||'';el('edCondition').value=p.condition||'کارکرده';el('edImei').value=p.imei||'';el('edBuy').value=p.buy??'';el('edBuyDate').value=p.buyDate||'';el('edNotes').value=p.notes||'';
+ el('edSaleFields').classList.toggle('hidden',type!=='sold');
+ if(type==='sold'){el('edSell').value=p.sell??'';el('edSellDate').value=p.sellDate||'';}
+ el('editor').classList.remove('hidden');
+}
+function closeEditor(){el('editor').classList.add('hidden');editing={id:null,type:null}}
+function saveEdit(){
+ let model=el('edModel').value.trim(),imei=el('edImei').value.trim(),buy=Number(el('edBuy').value);
+ if(!model||!imei||!el('edBuy').value||buy<0){alert('مدل، IMEI و قیمت خرید را درست وارد کن.');return}
+ if(!/^[0-9]{10,20}$/.test(imei)){alert('IMEI باید فقط شامل ۱۰ تا ۲۰ رقم باشد.');return}
+ let duplicate=[...data.phones,...data.sold].some(x=>x.imei===imei&&!(x.id===editing.id&&((editing.type==='inventory'&&data.phones.includes(x))||(editing.type==='sold'&&data.sold.includes(x)))));
+ if(duplicate){alert('این IMEI برای گوشی دیگری ثبت شده است.');return}
+ let sellRaw=el('edSell').value,sell=Number(sellRaw);
+ if(editing.type==='sold'&&(!sellRaw||sell<0)){alert('قیمت فروش را درست وارد کن.');return}
+ let list=editing.type==='inventory'?data.phones:data.sold,p=list.find(x=>x.id===editing.id);if(!p)return;
+ p.model=model;p.imei=imei;p.buy=buy;p.buyDate=el('edBuyDate').value.trim();p.condition=el('edCondition').value;p.notes=el('edNotes').value.trim();
+ if(editing.type==='sold'){p.sell=sell;p.sellDate=el('edSellDate').value.trim();p.profit=sell-buy;}
+ closeEditor();save().then(()=>alert('تمام اطلاعات گوشی با موفقیت ویرایش شد.'));
 }
 
 function lookupImei(){
