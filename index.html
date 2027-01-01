@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17142b">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Setareh Manager | موبایل ستاره جنوب</title>
+<style>
+:root{--bg:#f4f3f8;--card:#fff;--ink:#211d32;--muted:#777286;--accent:#6552a3;--line:#e7e3ef;--green:#16845b;--red:#c34d55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Tahoma",sans-serif;font-size:14px}
+header{background:#17142b;color:white;padding:22px 18px 18px;border-radius:0 0 22px 22px}
+header h1{font-size:21px;margin:0 0 5px}header p{margin:0;color:#d0cbe2;font-size:12px}
+main{max-width:760px;margin:auto;padding:14px 12px 40px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:12px 0}
+.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:13px}
+.stat small{color:var(--muted)}.stat strong{display:block;font-size:18px;margin-top:7px}
+nav{display:flex;gap:7px;overflow:auto;padding:5px 0 12px;scrollbar-width:none}
+nav button{white-space:nowrap;border:1px solid var(--line);background:white;color:var(--ink);border-radius:20px;padding:9px 13px;font-size:12px}
+nav button.active{background:var(--accent);color:white;border-color:var(--accent)}
+h2{font-size:17px;margin:4px 0 12px}.muted{color:var(--muted);font-size:12px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+input,select,textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px;font:inherit;color:var(--ink);min-height:42px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.full{grid-column:1/-1}
+button.primary,button.danger,button.soft{border:0;border-radius:10px;padding:11px 14px;font:inherit;cursor:pointer}
+.primary{background:var(--accent);color:white}.soft{background:#eeeaf7;color:var(--accent)}.danger{background:#fae9eb;color:var(--red)}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;background:white}
+.itemtop{display:flex;justify-content:space-between;gap:8px;align-items:start}.item strong{font-size:14px}
+.tag{font-size:11px;border-radius:20px;padding:4px 8px;background:#eeeaf7;color:var(--accent)}
+.tag.green{background:#e5f5ee;color:var(--green)}.tag.red{background:#fae9eb;color:var(--red)}
+.item p{margin:7px 0 0;color:var(--muted);font-size:12px;line-height:1.8}
+.hidden{display:none!important}.notice{padding:10px;border-radius:10px;background:#fff7e5;color:#795d19;font-size:12px;line-height:1.8;margin:10px 0}
+.empty{text-align:center;color:var(--muted);padding:24px 8px}
+hr{border:0;border-top:1px solid var(--line);margin:13px 0}
+footer{color:var(--muted);font-size:11px;text-align:center;padding:20px 8px}
+@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>⭐ Setareh Manager</h1><p>حسابداری موبایل ستاره جنوب · نسخه آفلاین آزمایشی</p></header>
+<main>
+<section id="dashboard">
+ <div class="stats">
+  <div class="stat"><small>تعداد موجودی</small><strong id="sCount">۰</strong></div>
+  <div class="stat"><small>ارزش خرید موجودی</small><strong id="sValue">۰</strong></div>
+  <div class="stat"><small>تعداد فروخته‌شده</small><strong id="sSold">۰</strong></div>
+  <div class="stat"><small>سود ثبت‌شده فروش</small><strong id="sProfit">۰</strong></div>
+ </div>
+ <div class="panel"><h2>شروع سریع</h2><p class="muted">هر گوشی را با IMEI یکتا ثبت کن. با ثبت فروش، گوشی از موجودی خارج و به بایگانی فروخته‌شده‌ها منتقل می‌شود.</p><div class="actions"><button class="primary" onclick="show('add')">＋ ثبت گوشی</button><button class="soft" onclick="show('inventory')">مشاهده انبار</button></div></div>
+</section>
+<nav>
+<button class="active" data-page="dashboard" onclick="show('dashboard')">داشبورد</button>
+<button data-page="add" onclick="show('add')">ثبت گوشی</button>
+<button data-page="inventory" onclick="show('inventory')">موجودی</button>
+<button data-page="sold" onclick="show('sold')">فروخته‌شده‌ها</button>
+<button data-page="lookup" onclick="show('lookup')">استعلام IMEI</button>
+<button data-page="expenses" onclick="show('expenses')">هزینه‌ها</button>
+<button data-page="backup" onclick="show('backup')">پشتیبان</button>
+</nav>
+<section id="add" class="hidden panel">
+<h2>ثبت گوشی در انبار</h2>
+<div class="grid">
+<div><label>برند و مدل *</label><input id="model" placeholder="مثلاً Samsung A54"></div>
+<div><label>وضعیت</label><select id="condition"><option>کارکرده</option><option>نو</option></select></div>
+<div class="full"><label>IMEI *</label><input id="imei" inputmode="numeric" maxlength="20" placeholder="شناسه ۱۵ رقمی"></div>
+<div><label>قیمت خرید (تومان) *</label><input id="buy" type="number" min="0" placeholder="مثلاً 12000000"></div>
+<div><label>تاریخ خرید (شمسی)</label><input id="buyDate" placeholder="مثلاً ۱۴۰۵/۱۰/۱۱"></div>
+<div class="full"><label>توضیحات</label><textarea id="notes" rows="2" placeholder="رنگ، حافظه، وضعیت ظاهری..."></textarea></div>
+</div>
+<div class="actions"><button class="primary" onclick="addPhone()">ذخیره در موجودی</button></div>
+<p class="muted">IMEI تکراری در موجودی یا سوابق فروش پذیرفته نمی‌شود.</p>
+</section>
+<section id="inventory" class="hidden panel"><h2>موجودی انبار</h2><input id="invSearch" placeholder="جست‌وجو با مدل یا IMEI" oninput="renderInventory()"><div id="inventoryList"></div></section>
+<section id="sold" class="hidden panel"><h2>گوشی‌های فروخته‌شده</h2><input id="soldSearch" placeholder="جست‌وجو با مدل یا IMEI" oninput="renderSold()"><div id="soldList"></div></section>
+
+<section id="lookup" class="hidden panel">
+<h2>استعلام IMEI</h2>
+<p class="muted">شماره IMEI را وارد کن تا سوابق ثبت‌شده همین برنامه بررسی شود.</p>
+<label>IMEI گوشی</label>
+<input id="lookupImei" inputmode="numeric" maxlength="20" placeholder="IMEI را وارد کن">
+<div class="actions"><button class="primary" onclick="lookupImei()">بررسی IMEI</button></div>
+<div id="lookupResult"></div>
+</section>
+
+<section id="expenses" class="hidden panel">
+<h2>ثبت هزینه</h2><div class="grid">
+<div><label>عنوان هزینه *</label><input id="expTitle" placeholder="اجاره، حمل‌ونقل..."></div>
+<div><label>مبلغ (تومان) *</label><input id="expAmount" type="number" min="0"></div>
+<div><label>تاریخ شمسی</label><input id="expDate" placeholder="۱۴۰۵/۱۰/۱۱"></div>
+<div><label>نوع</label><select id="expType"><option>هزینه مغازه</option><option>هزینه شخصی</option></select></div>
+</div><div class="actions"><button class="primary" onclick="addExpense()">ثبت هزینه</button></div><hr><h2>سوابق هزینه</h2><div id="expenseList"></div>
+</section>
+<section id="backup" class="hidden panel">
+<h2>پشتیبان‌گیری و بازیابی</h2>
+<div class="notice">اطلاعات این نسخه روی همین مرورگر و دستگاه ذخیره می‌شود. پاک‌کردن داده‌های Safari یا تعویض گوشی ممکن است اطلاعات را از بین ببرد. مرتب فایل پشتیبان بگیر و آن را در Files یا iCloud Drive نگه دار.</div>
+<div class="actions"><button class="primary" onclick="backup()">دریافت فایل پشتیبان</button><label class="soft" style="display:inline-block;margin:0;cursor:pointer">بازیابی فایل پشتیبان<input type="file" accept=".json,application/json" style="display:none" onchange="restore(event)"></label></div>
+<p class="muted">بازیابی، اطلاعات فعلی را با اطلاعات فایل پشتیبان جایگزین می‌کند.</p>
+</section>
+<footer>Setareh Manager · اطلاعات مالی را ابتدا با چند رکورد آزمایشی بررسی کن.</footer>
+</main>
+<script>
+const DB='setareh_manager_db_v1';
+let data={phones:[],sold:[],expenses:[]};
+let db;
+function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{r.result.createObjectStore('state')};r.onsuccess=()=>{db=r.result;let q=db.transaction('state','readonly').objectStore('state').get('main');q.onsuccess=()=>{if(q.result)data=q.result;resolve()};q.onerror=reject};r.onerror=reject})}
+function save(){return new Promise((resolve,reject)=>{let t=db.transaction('state','readwrite');t.objectStore('state').put(data,'main');t.oncomplete=()=>{render();resolve()};t.onerror=reject})}
+function money(n){return Number(n||0).toLocaleString('fa-IR')+' تومان'}
+function today(){let d=new Date();try{return new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}catch(e){return ''}}
+function el(id){return document.getElementById(id)}
+function show(p){document.querySelectorAll('main>section').forEach(x=>x.classList.add('hidden'));el(p).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));render()}
+function addPhone(){
+ let model=el('model').value.trim(),imei=el('imei').value.trim(),buy=Number(el('buy').value);
+ if(!model||!imei||!buy){alert('مدل، IMEI و قیمت خرید را کامل کن.');return}
+ if(!/^[0-9]{10,20}$/.test(imei)){alert('IMEI باید فقط شامل ۱۰ تا ۲۰ رقم باشد.');return}
+ if([...data.phones,...data.sold].some(x=>x.imei===imei)){alert('این IMEI قبلاً ثبت شده است. وضعیت: '+(data.phones.some(x=>x.imei===imei)?'موجود در انبار':'فروخته‌شده'));return}
+ data.phones.push({id:Date.now(),model,imei,buy,condition:el('condition').value,buyDate:el('buyDate').value.trim()||today(),notes:el('notes').value.trim()});
+ ['model','imei','buy','notes'].forEach(x=>el(x).value='');save().then(()=>{alert('گوشی با موفقیت به انبار اضافه شد.');show('inventory')})
+}
+function sellPhone(id){
+ let p=data.phones.find(x=>x.id===id);if(!p)return;
+ let v=prompt('قیمت فروش به تومان را وارد کن:');if(v===null)return;
+ let price=Number(v);if(!price||price<0){alert('قیمت فروش معتبر نیست.');return}
+ let date=prompt('تاریخ فروش شمسی:',today());if(date===null)return;
+ data.phones=data.phones.filter(x=>x.id!==id);
+ data.sold.unshift({...p,sell:price,sellDate:date,profit:price-p.buy});
+ save().then(()=>alert('فروش ثبت شد؛ گوشی از موجودی حذف و به فروخته‌شده‌ها منتقل شد.'))
+}
+function returnPhone(id){
+ let p=data.sold.find(x=>x.id===id);if(!p)return;
+ if(!confirm('این گوشی به موجودی برگردد؟ سابقه فروش به‌عنوان برگشت ثبت و از فهرست فروش خارج می‌شود.'))return;
+ data.sold=data.sold.filter(x=>x.id!==id);let {sell,sellDate,profit,...rest}=p;data.phones.unshift({...rest,returnDate:today()});save()
+}
+function renderInventory(){
+ let q=(el('invSearch')?.value||'').toLowerCase(),arr=data.phones.filter(p=>(p.model+' '+p.imei).toLowerCase().includes(q));
+ el('inventoryList').innerHTML=arr.length?arr.map(p=>`<div class="item"><div class="itemtop"><strong>${esc(p.model)}</strong><span class="tag">${esc(p.condition)}</span></div><p>IMEI: ${esc(p.imei)}<br>خرید: ${money(p.buy)} · تاریخ: ${esc(p.buyDate)}<br>${esc(p.notes||'')}</p><div class="actions"><button class="primary" onclick="sellPhone(${p.id})">ثبت فروش</button></div></div>`).join(''):'<div class="empty">موجودی‌ای ثبت نشده است.</div>'
+}
+function renderSold(){
+ let q=(el('soldSearch')?.value||'').toLowerCase(),arr=data.sold.filter(p=>(p.model+' '+p.imei).toLowerCase().includes(q));
+ el('soldList').innerHTML=arr.length?arr.map(p=>`<div class="item"><div class="itemtop"><strong>${esc(p.model)}</strong><span class="tag green">فروخته‌شده</span></div><p>IMEI: ${esc(p.imei)}<br>خرید: ${money(p.buy)} · فروش: ${money(p.sell)}<br>تاریخ فروش: ${esc(p.sellDate)}<br><b>سود معامله: ${money(p.profit)}</b></p><div class="actions"><button class="soft" onclick="returnPhone(${p.id})">برگشت به انبار</button></div></div>`).join(''):'<div class="empty">هنوز فروشی ثبت نشده است.</div>'
+}
+
+function lookupImei(){
+ let imei=el('lookupImei').value.trim(),out=el('lookupResult');
+ if(!/^[0-9]{10,20}$/.test(imei)){out.innerHTML='<div class="notice">IMEI معتبر وارد کن (۱۰ تا ۲۰ رقم).</div>';return}
+ let p=data.phones.find(x=>x.imei===imei),s=data.sold.find(x=>x.imei===imei);
+ if(p){
+  out.innerHTML=`<div class="item"><div class="itemtop"><strong>${esc(p.model)}</strong><span class="tag green">موجود در انبار</span></div><p>IMEI: ${esc(p.imei)}<br>وضعیت: ${esc(p.condition)}<br>قیمت خرید: ${money(p.buy)}<br>تاریخ خرید: ${esc(p.buyDate)}<br>توضیحات: ${esc(p.notes||'ندارد')}</p></div>`;
+ }else if(s){
+  out.innerHTML=`<div class="item"><div class="itemtop"><strong>${esc(s.model)}</strong><span class="tag red">فروخته‌شده</span></div><p>IMEI: ${esc(s.imei)}<br>قیمت خرید: ${money(s.buy)}<br>قیمت فروش: ${money(s.sell)}<br>تاریخ خرید: ${esc(s.buyDate)}<br>تاریخ فروش: ${esc(s.sellDate)}<br><b>سود ثبت‌شده: ${money(s.profit)}</b></p><div class="actions"><button class="soft" onclick="returnPhone(${s.id})">ثبت برگشت به انبار</button></div></div>`;
+ }else{
+  out.innerHTML='<div class="item"><span class="tag">یافت نشد</span><p>این IMEI در سوابق فعلی برنامه وجود ندارد. اگر گوشی را تازه خریدی، از بخش «ثبت گوشی» اضافه‌اش کن.</p></div>';
+ }
+}
+
+function addExpense(){let title=el('expTitle').value.trim(),amount=Number(el('expAmount').value);if(!title||!amount||amount<0){alert('عنوان و مبلغ را وارد کن.');return}data.expenses.unshift({id:Date.now(),title,amount,date:el('expDate').value.trim()||today(),type:el('expType').value});el('expTitle').value='';el('expAmount').value='';save()}
+function renderExpenses(){el('expenseList').innerHTML=data.expenses.length?data.expenses.map(x=>`<div class="item"><div class="itemtop"><strong>${esc(x.title)}</strong><span class="tag">${esc(x.type)}</span></div><p>${money(x.amount)} · ${esc(x.date)}</p></div>`).join(''):'<div class="empty">هزینه‌ای ثبت نشده است.</div>'}
+function render(){
+ el('sCount').textContent=data.phones.length.toLocaleString('fa-IR');el('sValue').textContent=money(data.phones.reduce((s,p)=>s+p.buy,0));el('sSold').textContent=data.sold.length.toLocaleString('fa-IR');el('sProfit').textContent=money(data.sold.reduce((s,p)=>s+p.profit,0));
+ renderInventory();renderSold();renderExpenses()
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function backup(){let blob=new Blob([JSON.stringify({app:'Setareh Manager',version:1,created:new Date().toISOString(),data},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='setareh-manager-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.data||!Array.isArray(x.data.phones)||!Array.isArray(x.data.sold)||!Array.isArray(x.data.expenses))throw Error();if(!confirm('اطلاعات فعلی با فایل پشتیبان جایگزین شود؟'))return;data=x.data;save().then(()=>alert('بازیابی انجام شد.'))}catch(err){alert('فایل پشتیبان معتبر نیست.')}e.target.value=''};r.readAsText(f)}
+(async()=>{try{await openDB();render()}catch(e){document.body.insertAdjacentHTML('beforeend','<div class="notice">مرورگر اجازه ذخیره‌سازی محلی نداده است. با Safari باز کن و تنظیمات حریم خصوصی را بررسی کن.</div>')}})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body></html>
