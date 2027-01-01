@@ -31,7 +31,7 @@ button.primary,button.danger,button.soft{border:0;border-radius:10px;padding:11p
 .tag{font-size:11px;border-radius:20px;padding:4px 8px;background:#eeeaf7;color:var(--accent)}
 .tag.green{background:#e5f5ee;color:var(--green)}.tag.red{background:#fae9eb;color:var(--red)}
 .item p{margin:7px 0 0;color:var(--muted);font-size:12px;line-height:1.8}
-.hidden{display:none!important}.notice{padding:10px;border-radius:10px;background:#fff7e5;color:#795d19;font-size:12px;line-height:1.8;margin:10px 0}
+.hidden{display:none!important}.modalback{position:fixed;inset:0;background:#17142b88;z-index:20;display:flex;align-items:center;justify-content:center;padding:12px}.modal{background:#fff;border-radius:16px;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto;box-shadow:0 12px 40px #0004}.notice{padding:10px;border-radius:10px;background:#fff7e5;color:#795d19;font-size:12px;line-height:1.8;margin:10px 0}
 .empty{text-align:center;color:var(--muted);padding:24px 8px}
 hr{border:0;border-top:1px solid var(--line);margin:13px 0}
 footer{color:var(--muted);font-size:11px;text-align:center;padding:20px 8px}
@@ -47,6 +47,7 @@ footer{color:var(--muted);font-size:11px;text-align:center;padding:20px 8px}
   <div class="stat"><small>ارزش خرید موجودی</small><strong id="sValue">۰</strong></div>
   <div class="stat"><small>تعداد فروخته‌شده</small><strong id="sSold">۰</strong></div>
   <div class="stat"><small>سود ثبت‌شده فروش</small><strong id="sProfit">۰</strong></div>
+  <div class="stat"><small>مجموع هزینه‌ها</small><strong id="sExpenses">۰ تومان</strong></div>
  </div>
  <div class="panel"><h2>شروع سریع</h2><p class="muted">هر گوشی را با IMEI یکتا ثبت کن. با ثبت فروش، گوشی از موجودی خارج و به بایگانی فروخته‌شده‌ها منتقل می‌شود.</p><div class="actions"><button class="primary" onclick="show('add')">＋ ثبت گوشی</button><button class="soft" onclick="show('inventory')">مشاهده انبار</button></div></div>
 </section>
@@ -107,10 +108,11 @@ footer{color:var(--muted);font-size:11px;text-align:center;padding:20px 8px}
 <div><label>قیمت خرید (تومان) *</label><input id="edBuy" type="number" min="0"></div>
 <div><label>تاریخ خرید (شمسی)</label><input id="edBuyDate"></div>
 <div class="full"><label>توضیحات</label><textarea id="edNotes" rows="2"></textarea></div>
-<div id="edSaleFields" class="full hidden"><hr><h2>اطلاعات فروش</h2><div class="grid"><div><label>قیمت فروش (تومان) *</label><input id="edSell" type="number" min="0"></div><div><label>تاریخ فروش (شمسی)</label><input id="edSellDate"></div></div><p class="muted">سود معامله با تغییر قیمت خرید یا فروش دوباره محاسبه می‌شود.</p></div>
+<div id="edSaleFields" class="full hidden"><hr><h2>اطلاعات فروش</h2><div class="grid"><div><label>قیمت فروش (تومان) *</label><input id="edSell" type="number" min="0"></div><div><label>تاریخ فروش (شمسی)</label><input id="edSellDate"></div><div><label>نام مشتری</label><input id="edBuyerFirst"></div><div><label>نام خانوادگی مشتری</label><input id="edBuyerLast"></div><div class="full"><label>شماره تماس مشتری</label><input id="edBuyerPhone" type="tel"></div></div><p class="muted">سود معامله با تغییر قیمت خرید یا فروش دوباره محاسبه می‌شود.</p></div>
 </div>
 <div class="actions"><button class="primary" onclick="saveEdit()">ذخیره تغییرات</button><button class="soft" onclick="closeEditor()">انصراف</button></div>
 </section>
+<section id="saleModal" class="modalback hidden" role="dialog" aria-modal="true" aria-labelledby="saleTitle"><div class="modal"><h2 id="saleTitle">ثبت فروش گوشی</h2><p id="salePhoneInfo" class="muted"></p><div class="grid"><div><label>نام مشتری *</label><input id="saleFirst" autocomplete="given-name" placeholder="نام"></div><div><label>نام خانوادگی *</label><input id="saleLast" autocomplete="family-name" placeholder="نام خانوادگی"></div><div class="full"><label>شماره تماس *</label><input id="salePhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xxxxxxxxx"></div><div><label>قیمت فروش (تومان) *</label><input id="salePrice" type="number" min="1" placeholder="مبلغ فروش"></div><div><label>تاریخ فروش (شمسی) *</label><input id="saleDate" placeholder="۱۴۰۵/۱۰/۱۱"></div></div><div class="actions"><button class="primary" onclick="confirmSale()">ثبت نهایی فروش</button><button class="soft" onclick="closeSaleModal()">انصراف</button></div></div></section>
 <footer>Setareh Manager · اطلاعات مالی را ابتدا با چند رکورد آزمایشی بررسی کن.</footer>
 </main>
 <script>
@@ -132,15 +134,23 @@ function addPhone(){
  data.phones.push({id:Date.now(),model,imei,buy,condition:el('condition').value,buyDate:el('buyDate').value.trim()||today(),notes:el('notes').value.trim()});
  ['model','imei','buy','notes'].forEach(x=>el(x).value='');save().then(()=>{alert('گوشی با موفقیت به انبار اضافه شد.');show('inventory')})
 }
+let pendingSaleId=null;
 function sellPhone(id){
  let p=data.phones.find(x=>x.id===id);if(!p)return;
- let v=prompt('قیمت فروش به تومان را وارد کن:');if(v===null)return;
- let price=Number(v);if(!price||price<0){alert('قیمت فروش معتبر نیست.');return}
- let date=prompt('تاریخ فروش شمسی:',today());if(date===null)return;
- data.phones=data.phones.filter(x=>x.id!==id);
- data.sold.unshift({...p,sell:price,sellDate:date,profit:price-p.buy});
- save().then(()=>alert('فروش ثبت شد؛ گوشی از موجودی حذف و به فروخته‌شده‌ها منتقل شد.'))
+ pendingSaleId=id;el('salePhoneInfo').textContent='گوشی: '+p.model+' · IMEI: '+p.imei;
+ el('saleFirst').value='';el('saleLast').value='';el('salePhone').value='';el('salePrice').value='';el('saleDate').value=today();
+ el('saleModal').classList.remove('hidden');
 }
+function closeSaleModal(){el('saleModal').classList.add('hidden');pendingSaleId=null}
+function confirmSale(){
+ let p=data.phones.find(x=>x.id===pendingSaleId);if(!p){closeSaleModal();return}
+ let first=el('saleFirst').value.trim(),last=el('saleLast').value.trim(),phone=el('salePhone').value.trim(),priceRaw=el('salePrice').value,price=Number(priceRaw),date=el('saleDate').value.trim();
+ if(!first||!last||!phone||!priceRaw||price<=0||!date){alert('نام، نام خانوادگی، شماره تماس، قیمت و تاریخ فروش را کامل وارد کن.');return}
+ data.phones=data.phones.filter(x=>x.id!==pendingSaleId);
+ data.sold.unshift({...p,sell:price,sellDate:date,profit:price-p.buy,buyerFirst:first,buyerLast:last,buyerPhone:phone});
+ closeSaleModal();save().then(()=>alert('فروش با مشخصات مشتری ثبت شد.'));
+}
+
 function returnPhone(id){
  let p=data.sold.find(x=>x.id===id);if(!p)return;
  if(!confirm('این گوشی به موجودی برگردد؟ سابقه فروش به‌عنوان برگشت ثبت و از فهرست فروش خارج می‌شود.'))return;
@@ -152,7 +162,7 @@ function renderInventory(){
 }
 function renderSold(){
  let q=(el('soldSearch')?.value||'').toLowerCase(),arr=data.sold.filter(p=>(p.model+' '+p.imei).toLowerCase().includes(q));
- el('soldList').innerHTML=arr.length?arr.map(p=>`<div class="item"><div class="itemtop"><strong>${esc(p.model)}</strong><span class="tag green">فروخته‌شده</span></div><p>IMEI: ${esc(p.imei)}<br>خرید: ${money(p.buy)} · فروش: ${money(p.sell)}<br>تاریخ فروش: ${esc(p.sellDate)}<br><b>سود معامله: ${money(p.profit)}</b></p><div class="actions"><button class="soft" onclick="editPhone(${p.id},'sold')">ویرایش همه اطلاعات</button><button class="soft" onclick="returnPhone(${p.id})">برگشت به انبار</button></div></div>`).join(''):'<div class="empty">هنوز فروشی ثبت نشده است.</div>'
+ el('soldList').innerHTML=arr.length?arr.map(p=>`<div class="item"><div class="itemtop"><strong>${esc(p.model)}</strong><span class="tag green">فروخته‌شده</span></div><p>IMEI: ${esc(p.imei)}<br>خرید: ${money(p.buy)} · فروش: ${money(p.sell)}<br>تاریخ فروش: ${esc(p.sellDate)}<br>مشتری: ${esc(((p.buyerFirst||'')+' '+(p.buyerLast||'')).trim()||'ثبت نشده')}<br>تماس: ${esc(p.buyerPhone||'ثبت نشده')}<br><b>سود معامله: ${money(p.profit)}</b></p><div class="actions"><button class="soft" onclick="editPhone(${p.id},'sold')">ویرایش همه اطلاعات</button><button class="soft" onclick="returnPhone(${p.id})">برگشت به انبار</button></div></div>`).join(''):'<div class="empty">هنوز فروشی ثبت نشده است.</div>'
 }
 
 function editPhone(id,type){
@@ -160,7 +170,7 @@ function editPhone(id,type){
  editing={id,type};el('editorTitle').textContent=type==='sold'?'ویرایش گوشی فروخته‌شده':'ویرایش گوشی موجود در انبار';
  el('edModel').value=p.model||'';el('edCondition').value=p.condition||'کارکرده';el('edImei').value=p.imei||'';el('edBuy').value=p.buy??'';el('edBuyDate').value=p.buyDate||'';el('edNotes').value=p.notes||'';
  el('edSaleFields').classList.toggle('hidden',type!=='sold');
- if(type==='sold'){el('edSell').value=p.sell??'';el('edSellDate').value=p.sellDate||'';}
+ if(type==='sold'){el('edSell').value=p.sell??'';el('edSellDate').value=p.sellDate||'';el('edBuyerFirst').value=p.buyerFirst||'';el('edBuyerLast').value=p.buyerLast||'';el('edBuyerPhone').value=p.buyerPhone||'';}
  el('editor').classList.remove('hidden');
 }
 function closeEditor(){el('editor').classList.add('hidden');editing={id:null,type:null}}
@@ -174,7 +184,7 @@ function saveEdit(){
  if(editing.type==='sold'&&(!sellRaw||sell<0)){alert('قیمت فروش را درست وارد کن.');return}
  let list=editing.type==='inventory'?data.phones:data.sold,p=list.find(x=>x.id===editing.id);if(!p)return;
  p.model=model;p.imei=imei;p.buy=buy;p.buyDate=el('edBuyDate').value.trim();p.condition=el('edCondition').value;p.notes=el('edNotes').value.trim();
- if(editing.type==='sold'){p.sell=sell;p.sellDate=el('edSellDate').value.trim();p.profit=sell-buy;}
+ if(editing.type==='sold'){p.sell=sell;p.sellDate=el('edSellDate').value.trim();p.profit=sell-buy;p.buyerFirst=el('edBuyerFirst').value.trim();p.buyerLast=el('edBuyerLast').value.trim();p.buyerPhone=el('edBuyerPhone').value.trim();}
  closeEditor();save().then(()=>alert('تمام اطلاعات گوشی با موفقیت ویرایش شد.'));
 }
 
@@ -194,7 +204,7 @@ function lookupImei(){
 function addExpense(){let title=el('expTitle').value.trim(),amount=Number(el('expAmount').value);if(!title||!amount||amount<0){alert('عنوان و مبلغ را وارد کن.');return}data.expenses.unshift({id:Date.now(),title,amount,date:el('expDate').value.trim()||today(),type:el('expType').value});el('expTitle').value='';el('expAmount').value='';save()}
 function renderExpenses(){el('expenseList').innerHTML=data.expenses.length?data.expenses.map(x=>`<div class="item"><div class="itemtop"><strong>${esc(x.title)}</strong><span class="tag">${esc(x.type)}</span></div><p>${money(x.amount)} · ${esc(x.date)}</p></div>`).join(''):'<div class="empty">هزینه‌ای ثبت نشده است.</div>'}
 function render(){
- el('sCount').textContent=data.phones.length.toLocaleString('fa-IR');el('sValue').textContent=money(data.phones.reduce((s,p)=>s+p.buy,0));el('sSold').textContent=data.sold.length.toLocaleString('fa-IR');el('sProfit').textContent=money(data.sold.reduce((s,p)=>s+p.profit,0));
+ el('sCount').textContent=data.phones.length.toLocaleString('fa-IR');el('sValue').textContent=money(data.phones.reduce((s,p)=>s+p.buy,0));el('sSold').textContent=data.sold.length.toLocaleString('fa-IR');el('sProfit').textContent=money(data.sold.reduce((s,p)=>s+p.profit,0));el('sExpenses').textContent=money(data.expenses.reduce((s,x)=>s+Number(x.amount||0),0));
  renderInventory();renderSold();renderExpenses()
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
